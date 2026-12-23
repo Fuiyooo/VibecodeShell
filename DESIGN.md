@@ -21,7 +21,7 @@ Glass is an accent, not the material of everything.
 
 Colors come live from matugen, the same wallpaper-derived pipeline serpantinum already runs. Components never hardcode hex values.
 
-- Semantic roles used in the shell: `surface`, `surfaceContainerLow`, `surfaceContainerHigh`, `onSurface`, `onSurfaceVariant`, `primary`, `outlineVariant`, `error`, `scrim`.
+- Semantic roles used in the shell: `surface`, `surfaceContainerLow`, `surfaceContainerHigh`, `onSurface`, `onSurfaceVariant`, `primary`, `outlineVariant`, `error`, `scrim`. In QML they map to QML-safe names (`text`, `textMuted`, `primaryText`, ...; see README), because `onXxx` reads as a signal handler.
 - `primary` is the single accent. It marks active and selected state only and never fills a large area.
 - `error` and warning tones appear only for real states: failed connection, low battery, muted microphone.
 - Hierarchy comes from neutral surface steps first, accent last.

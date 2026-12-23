@@ -1,11 +1,10 @@
 // Dev harness only. Shows taskbar and notch state as a bottom capsule until the
-// real taskbar replaces it in M5. Neutral colors are temporary; final colors
-// come from the matugen palette pipeline in M2.
+// real taskbar replaces it in M5.
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../core"
-import "../theme" as Theme
+import "../theme"
 
 PanelWindow {
     id: win
@@ -27,20 +26,19 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: "#161a20"
-        opacity: win.collapsed ? 0.55 : 0.94
+        color: Theme.alpha(Theme.surfaceContainerHigh, win.collapsed ? 0.55 : 0.94)
         border.width: win.collapsed ? 0 : 1
-        border.color: Qt.rgba(1, 1, 1, 0.10)
+        border.color: Theme.alpha(Theme.outline, 0.28)
 
         Text {
             id: content
             anchors.centerIn: parent
             visible: !win.collapsed
             text: win.label
-            color: Qt.rgba(0.96, 0.96, 0.96, 0.92)
-            font.family: Theme.Tokens.font.ui
-            font.pixelSize: 12
-            font.weight: Theme.Tokens.font.regular
+            color: Theme.text
+            font.family: Tokens.font.ui
+            font.pixelSize: Tokens.font.body
+            font.weight: Tokens.font.regular
         }
     }
 }

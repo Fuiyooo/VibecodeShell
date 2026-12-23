@@ -2,11 +2,13 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "core"
-import "theme" as Theme
+import "theme"
 import "dev"
 
 ShellRoot {
     id: root
+
+    property bool palettePreviewOpen: false
 
     IpcHandler {
         target: "vibeshell"
@@ -38,6 +40,20 @@ ShellRoot {
         function notchToggle(): void {
             Settings.toggleNotch();
         }
+
+        function themeStatus(): string {
+            return JSON.stringify({
+                loaded: Theme.loaded,
+                dark: Theme.isDark,
+                surface: String(Theme.surface),
+                primary: String(Theme.primary),
+                palette: Theme.palettePath
+            });
+        }
+
+        function devPalettePreview(on: string): void {
+            root.palettePreviewOpen = on === "true" || on === "1";
+        }
     }
 
     Connections {
@@ -47,7 +63,15 @@ ShellRoot {
         }
     }
 
-    StatusCapsule {}
+    Connections {
+        target: Theme
+        function onReadyChanged() {
+            console.log("theme:", Theme.loaded ? "palette" : "fallback");
+        }
+    }
 
-    Component.onCompleted: console.log("VibecodeShell ready:", Theme.Tokens.font.ui, Settings.status())
+    StatusCapsule {}
+    PalettePreview { open: root.palettePreviewOpen }
+
+    Component.onCompleted: console.log("VibecodeShell ready:", Tokens.font.ui, Settings.status(), "theme:", Theme.loaded ? "palette" : "fallback")
 }

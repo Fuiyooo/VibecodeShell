@@ -4,7 +4,7 @@ A calm Quickshell desktop shell for Hyprland: a toggleable taskbar (Windows 11 s
 
 Target environment: Quickshell 0.3.2, Hyprland 0.57.2, single 1920x1080 display.
 
-Status: M1 landed: settings load and save live, IPC toggles work, and a small dev capsule shows the current taskbar and notch state. Not a daily shell yet. Serpantinum keeps running.
+Status: M2 landed: colors load live from a matugen-rendered palette and animate on change, with calibrated light and dark contrast. The dev capsule and palette preview are still harnesses. Not a daily shell yet. Serpantinum keeps running.
 
 ## Layout
 
@@ -13,10 +13,15 @@ shell.qml            Quickshell entry point, IPC functions
 settings.json        user settings, rewritten live by IPC
 core/Settings.qml    settings singleton: load, validate, save
 theme/Tokens.qml     spacing, radius, type, motion tokens
+theme/Theme.qml      live palette singleton, theme tokens, color math
+theme/matugen-palette.json.template  matugen template for our palette roles
 dev/StatusCapsule.qml  dev-only state capsule, removed in M5
+dev/PalettePreview.qml dev-only swatches and contrast proof sheet
 scripts/dev-shell.sh   run alongside serpantinum (bottom-only surfaces)
 scripts/dev-swap.sh    stop serpantinum, run this, restart serpantinum on exit
 scripts/vibe           call an IPC function: scripts/vibe status
+scripts/update-palette.sh  render the palette from an image with matugen
+scripts/check-contrast.py  WCAG AA check for semantic role pairs
 ```
 
 Planned directories, added as each milestone lands: `bar/`, `notch/`, `widgets/`.
@@ -36,6 +41,31 @@ scripts/dev-swap.sh                        # stop serpantinum, run this, restart
 ```
 
 `dev-shell.sh` leaves serpantinum running. Use it while the new shell only draws at the bottom; the top-center notch will collide with serpantinum's top bar once M7 lands. `dev-swap.sh` stops the running serpantinum session for the length of the test, so the wallpaper and notifications pause until it exits. Do not start it while you still depend on the current bar.
+
+## Theme
+
+Colors come from matugen, the same wallpaper pipeline serpantinum runs. `theme/matugen-palette.json.template` maps 31 matugen roles into `~/.cache/vibecodeshell/palette.json`; `theme/Theme.qml` reads that file with `FileView` and `watchChanges`, validates every value as `#rrggbb`, and animates role changes over 220ms. If the file is missing or malformed, it falls back to the neutral defaults in `Theme.qml` and logs why. Set `VIBECODESHELL_PALETTE=/path/palette.json` to override the path.
+
+Matugen setup outside the repo (already applied):
+
+- `~/.config/serpantinum-sync/matugen/quickshell-palette.json.template` is a symlink to the template in this repo.
+- `~/.local/bin/serpantinum-user-templates.sh` has a `[templates.user_quickshell_palette]` entry.
+- The block is patched into serpantinum's `assets/matugen/config.toml`.
+- Pre-change backups: `~/.cache/vibecodeshell/backups/pre-m2/`.
+- After a serpantinum upgrade, re-patch with `SERPANTINUM_INSTALL_DIR="$HOME/.local/share/serpantinum/current" ~/.local/bin/serpantinum-user-templates.sh`.
+
+Wallpaper and matugen image changes regenerate the palette while serpantinum runs. Known limit: switching serpantinum to a static preset does not invoke matugen, so the palette keeps its last wallpaper-derived values until the next matugen run.
+
+`Theme` property names avoid the matugen `onXxx` spelling because QML treats those as signal handlers: `text` (`on_surface`), `textMuted` (`on_surface_variant`), `primaryText` (`on_primary`), `primaryContainerText` (`on_primary_container`), and the same pattern for secondary, tertiary and error. `surface`, `surfaceContainer*`, `primary`, `secondary`, `tertiary`, `error`, `outline`, `inverseSurface` and `inversePrimary` keep their matugen names. `outlineVariant` is derived from `outline` at 50% because the preset-safe role set lacks it.
+
+Render a palette from any image and check contrast:
+
+```
+scripts/update-palette.sh ~/Pictures/Wallpapers/foo.png dark
+scripts/check-contrast.py                 # defaults to the live palette
+scripts/vibe devPalettePreview true       # on-screen swatches, true|false
+scripts/vibe themeStatus                  # loaded state, dark flag, current colors
+```
 
 ## Settings and IPC
 
@@ -64,6 +94,8 @@ IPC functions, callable with `scripts/vibe <function> [args...]`:
 | `taskbarCycle` | | `edge` -> `capsules` -> `hidden` -> `off` -> `edge` |
 | `notchSetEnabled` | `true` \| `false` | notch on or off |
 | `notchToggle` | | flips notch |
+| `themeStatus` | | JSON of palette loaded state, dark flag and current colors |
+| `devPalettePreview` | `true` \| `false` | opens the dev palette swatch panel |
 
 Raw call without the wrapper: `qs -p ~/Projects/VibecodeShell/shell.qml ipc call vibeshell status`.
 
@@ -77,8 +109,8 @@ hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("~/Projects/VibecodeShell/scrip
 ## Roadmap
 
 - [x] M0 Direction and spec
-- [x] M1 Skeleton, settings, IPC toggles, dev surfaces (awaiting your on-screen check)
-- [ ] M2 Theme pipeline (matugen palette JSON, live apply)
+- [x] M1 Skeleton, settings, IPC toggles, dev surfaces
+- [x] M2 Theme pipeline (matugen palette JSON, live apply, contrast check)
 - [ ] M3 Glass and layer-shell foundation (blur layerrules, click-through)
 - [ ] M4 Widget kit
 - [ ] M5 Taskbar shell (clusters, edge and capsule layouts, visibility states)
