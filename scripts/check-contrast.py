@@ -43,6 +43,38 @@ def contrast(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
+GLASS_ALPHA = 0.72
+GLASS_TINT = "surface_container"
+GLASS_TEXT = "on_surface"
+
+
+def composite(tint_hex, backdrop_hex, alpha):
+    t = tint_hex.lstrip("#")
+    b = backdrop_hex.lstrip("#")
+    out = []
+    for i in (0, 2, 4):
+        tv = int(t[i:i + 2], 16)
+        bv = int(b[i:i + 2], 16)
+        out.append(round(tv * alpha + bv * (1 - alpha)))
+    return "#" + "".join(f"{v:02x}" for v in out)
+
+
+def check_glass(roles):
+    if GLASS_TINT not in roles or GLASS_TEXT not in roles:
+        print(f"  MISSING  glass check needs {GLASS_TINT} and {GLASS_TEXT}")
+        return 1
+    tint = roles[GLASS_TINT]
+    text = roles[GLASS_TEXT]
+    failures = 0
+    for backdrop, label in (("#000000", "black"), ("#ffffff", "white")):
+        bg = composite(tint, backdrop, GLASS_ALPHA)
+        ratio = contrast(text, bg)
+        ok = ratio >= 4.5
+        failures += 0 if ok else 1
+        print(f"  {'PASS' if ok else 'FAIL'}  {ratio:5.2f}  {GLASS_TEXT} on glass over {label}  ({GLASS_ALPHA} {GLASS_TINT})")
+    return failures
+
+
 def main():
     path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
         os.environ.get("XDG_CACHE_HOME", os.path.expanduser("~/.cache")),
@@ -61,6 +93,8 @@ def main():
         ok = ratio >= 4.5
         failures += 0 if ok else 1
         print(f"  {'PASS' if ok else 'FAIL'}  {ratio:5.2f}  {fg} on {bg}  ({label})")
+    print("  glass over arbitrary wallpaper (worst-case backdrops)")
+    failures += check_glass(roles)
     return 1 if failures else 0
 
 

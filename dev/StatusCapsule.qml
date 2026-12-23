@@ -12,6 +12,7 @@ PanelWindow {
     readonly property string state: Settings.taskbarState
     readonly property bool collapsed: state === "hidden"
     readonly property string label: "taskbar: " + state + "   notch: " + (Settings.notchEnabled ? "on" : "off")
+    property real glassAlpha: 0.72
 
     visible: state !== "off"
     anchors.bottom: true
@@ -26,7 +27,9 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         radius: height / 2
-        color: Theme.alpha(Theme.surfaceContainerHigh, win.collapsed ? 0.55 : 0.94)
+        // Glass recipe: translucent surfaceContainer tint at 0.72 over Hyprland blur,
+        // flat with a 1px hairline. See DESIGN.md, Surfaces and glass budget.
+        color: Theme.alpha(Theme.surfaceContainer, win.collapsed ? 0.55 : win.glassAlpha)
         border.width: win.collapsed ? 0 : 1
         border.color: Theme.alpha(Theme.outline, 0.28)
 

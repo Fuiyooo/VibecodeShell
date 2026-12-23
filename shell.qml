@@ -9,6 +9,7 @@ ShellRoot {
     id: root
 
     property bool palettePreviewOpen: false
+    property real glassAlpha: 0.72
 
     IpcHandler {
         target: "vibeshell"
@@ -54,6 +55,16 @@ ShellRoot {
         function devPalettePreview(on: string): void {
             root.palettePreviewOpen = on === "true" || on === "1";
         }
+
+        function devGlass(alpha: string): void {
+            const value = parseFloat(alpha);
+            if (isNaN(value) || value < 0.4 || value > 0.95) {
+                console.warn("devGlass: expected alpha between 0.4 and 0.95, got", alpha);
+                return;
+            }
+            root.glassAlpha = value;
+            console.log("glass alpha:", root.glassAlpha);
+        }
     }
 
     Connections {
@@ -70,7 +81,7 @@ ShellRoot {
         }
     }
 
-    StatusCapsule {}
+    StatusCapsule { glassAlpha: root.glassAlpha }
     PalettePreview { open: root.palettePreviewOpen }
 
     Component.onCompleted: console.log("VibecodeShell ready:", Tokens.font.ui, Settings.status(), "theme:", Theme.loaded ? "palette" : "fallback")

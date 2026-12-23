@@ -15,7 +15,9 @@ Glass is an accent, not the material of everything.
 - Blur is allowed on exactly two layer surfaces: the taskbar and the notch. Each owns its namespace and a translucent tint built from the matugen surface role.
 - Nothing else is blurred. Pages inside the notch use solid tint layers from the palette (`surfaceContainer` steps), not a second layer of glass.
 - The notch is the only surface that casts a shadow: a soft, natural shadow under it, because it must read as a physical notch hanging off the top edge. The taskbar is flat; floating capsules rely on tint contrast and a hairline border.
-- Borders: 1px hairline from `outlineVariant` at low alpha on floating capsules and the notch edge.
+- Borders: 1px hairline from `outline` at 28% alpha on floating capsules and the notch edge.
+- Glass recipe (locked in M3): tint `surfaceContainer` at 0.72 alpha over Hyprland blur (`size 8`, `passes 2`, global config), with `ignore_alpha` 0.2 on the layer rule so fully transparent pixels stay unblurred. 0.72 keeps `text` at WCAG AA or better over glass even against a pure white or pure black backdrop, while still letting the blur read. The taskbar capsule dev harness proves it; `scripts/check-contrast.py` tests the worst-case composites.
+- Layer rules live in `~/.config/hypr/config/windowrules.lua` (outside the repo), matched by namespace: `^vibeshell-taskbar$` and `^vibeshell-notch$`, plus temporary `^vibeshell-dev$` until M5 replaces the dev capsule.
 
 ## Color
 

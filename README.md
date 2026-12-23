@@ -4,7 +4,7 @@ A calm Quickshell desktop shell for Hyprland: a toggleable taskbar (Windows 11 s
 
 Target environment: Quickshell 0.3.2, Hyprland 0.57.2, single 1920x1080 display.
 
-Status: M2 landed: colors load live from a matugen-rendered palette and animate on change, with calibrated light and dark contrast. The dev capsule and palette preview are still harnesses. Not a daily shell yet. Serpantinum keeps running.
+Status: M3 landed: glass recipe proven on the dev capsule with Hyprland layer blur, tint alpha locked at 0.72, palette and contrast checks pass dark and light. Still harnesses only. Not a daily shell yet. Serpantinum keeps running.
 
 ## Layout
 
@@ -67,6 +67,23 @@ scripts/vibe devPalettePreview true       # on-screen swatches, true|false
 scripts/vibe themeStatus                  # loaded state, dark flag, current colors
 ```
 
+## Glass
+
+The dev capsule uses the locked glass recipe: `surfaceContainer` at 0.72 alpha over Hyprland blur (`size 8`, `passes 2`), 1px `outline` hairline at 28%, no shadow. Blur is allowed on the taskbar and notch namespaces only; shadow only under the notch.
+
+Layer rules live in `~/.config/hypr/config/windowrules.lua` (outside the repo, backup kept next to it as `windowrules.lua.bak-m3-*`):
+
+- `^vibeshell-taskbar$` and `^vibeshell-notch$`: `blur = true`, `ignore_alpha = 0.2`.
+- `^vibeshell-dev$`: temporary rule for the dev capsule, removed once M5 replaces it.
+
+Verified by putting a black/white stripe pattern behind the capsule: the blur reads through the tint at 0.5, and 0.72 keeps caption text readable while still translucent. `scripts/check-contrast.py` now also tests `on_surface` on the 0.72 glass composite over pure black and pure white backdrops.
+
+Tune the dev capsule live:
+
+```
+scripts/vibe devGlass 0.72      # 0.4 to 0.95, 0.72 is the locked default
+```
+
 ## Settings and IPC
 
 `settings.json` is read on start, watched for external edits, and rewritten (2-space JSON) when IPC changes it. Values are validated: unknown modes fall back to `capsules`, and invalid IPC values are ignored with a warning.
@@ -96,6 +113,7 @@ IPC functions, callable with `scripts/vibe <function> [args...]`:
 | `notchToggle` | | flips notch |
 | `themeStatus` | | JSON of palette loaded state, dark flag and current colors |
 | `devPalettePreview` | `true` \| `false` | opens the dev palette swatch panel |
+| `devGlass` | `0.4` to `0.95` | dev capsule tint alpha for glass tuning |
 
 Raw call without the wrapper: `qs -p ~/Projects/VibecodeShell/shell.qml ipc call vibeshell status`.
 
@@ -111,7 +129,7 @@ hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("~/Projects/VibecodeShell/scrip
 - [x] M0 Direction and spec
 - [x] M1 Skeleton, settings, IPC toggles, dev surfaces
 - [x] M2 Theme pipeline (matugen palette JSON, live apply, contrast check)
-- [ ] M3 Glass and layer-shell foundation (blur layerrules, click-through)
+- [x] M3 Glass and layer rules (blur on taskbar and notch namespaces, alpha 0.72 locked)
 - [ ] M4 Widget kit
 - [ ] M5 Taskbar shell (clusters, edge and capsule layouts, visibility states)
 - [ ] M6 App cluster and registry (pinned and running apps)
