@@ -1,0 +1,13 @@
+{
+  "taskbar": {
+    "enabled": true,
+    "mode": "capsules",
+    "autohide": false,
+    "pinned": []
+  },
+  "notch": {
+    "enabled": true,
+    "hideInFullscreen": true,
+    "size": "auto"
+  }
+}
