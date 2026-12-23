@@ -1,0 +1,4 @@
+TaskbarWindow 1.0 TaskbarWindow.qml
+WorkspaceCluster 1.0 WorkspaceCluster.qml
+AppCluster 1.0 AppCluster.qml
+SystemCluster 1.0 SystemCluster.qml

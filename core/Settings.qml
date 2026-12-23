@@ -6,7 +6,13 @@ import Quickshell.Io
 QtObject {
     id: settings
 
-    readonly property string path: Quickshell.shellDir + "/settings.json"
+    readonly property string dir: {
+        const xdg = Quickshell.env("XDG_CONFIG_HOME");
+        const home = Quickshell.env("HOME");
+        const base = (xdg && xdg.length > 0) ? xdg : (home + "/.config");
+        return base + "/vibecodeshell";
+    }
+    readonly property string path: dir + "/settings.json"
 
     property var raw: ({})
     property string lastWritten: ""
@@ -25,6 +31,10 @@ QtObject {
         return t && t.autohide !== undefined ? !!t.autohide : false;
     }
     readonly property string taskbarState: !taskbarEnabled ? "off" : taskbarAutohide ? "hidden" : taskbarMode
+    readonly property var taskbarPinned: {
+        const t = raw ? raw.taskbar : null;
+        return (t && Array.isArray(t.pinned)) ? t.pinned : [];
+    }
 
     readonly property bool notchEnabled: {
         const n = raw ? raw.notch : null;
@@ -154,5 +164,10 @@ QtObject {
         }
     }
 
-    Component.onCompleted: file.reload()
+    property Process makeDir: Process {
+        command: ["mkdir", "-p", settings.dir]
+        onExited: settings.file.reload()
+    }
+
+    Component.onCompleted: makeDir.running = true
 }
