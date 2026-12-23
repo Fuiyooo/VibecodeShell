@@ -4,20 +4,22 @@ A calm Quickshell desktop shell for Hyprland: a toggleable taskbar (Windows 11 s
 
 Target environment: Quickshell 0.3.2, Hyprland 0.57.2, single 1920x1080 display.
 
-Status: early scaffold. Not usable as a daily shell yet. Serpantinum keeps running until this one is stable.
+Status: M1 landed: settings load and save live, IPC toggles work, and a small dev capsule shows the current taskbar and notch state. Not a daily shell yet. Serpantinum keeps running.
 
 ## Layout
 
 ```
-shell.qml            Quickshell entry point
-settings.json        user settings (schema below)
+shell.qml            Quickshell entry point, IPC functions
+settings.json        user settings, rewritten live by IPC
+core/Settings.qml    settings singleton: load, validate, save
 theme/Tokens.qml     spacing, radius, type, motion tokens
-theme/qmldir         singleton registration
-scripts/dev-swap.sh  run VibecodeShell in place of serpantinum, restore on exit
-DESIGN.md            visual direction and rules
+dev/StatusCapsule.qml  dev-only state capsule, removed in M5
+scripts/dev-shell.sh   run alongside serpantinum (bottom-only surfaces)
+scripts/dev-swap.sh    stop serpantinum, run this, restart serpantinum on exit
+scripts/vibe           call an IPC function: scripts/vibe status
 ```
 
-Planned directories, added as each milestone lands: `core/`, `bar/`, `notch/`, `widgets/`.
+Planned directories, added as each milestone lands: `bar/`, `notch/`, `widgets/`.
 
 ## Design
 
@@ -29,14 +31,15 @@ The repo is symlinked at `~/.config/quickshell`, so plain `qs` picks it up.
 
 ```
 qs -p ~/Projects/VibecodeShell/shell.qml   # run alongside the current shell
+scripts/dev-shell.sh                       # same, with logs in the terminal
 scripts/dev-swap.sh                        # stop serpantinum, run this, restart serpantinum on exit
 ```
 
-`dev-swap.sh` stops the running serpantinum session for the length of the test. Do not start it while you still depend on the current bar.
+`dev-shell.sh` leaves serpantinum running. Use it while the new shell only draws at the bottom; the top-center notch will collide with serpantinum's top bar once M7 lands. `dev-swap.sh` stops the running serpantinum session for the length of the test, so the wallpaper and notifications pause until it exits. Do not start it while you still depend on the current bar.
 
-## Settings
+## Settings and IPC
 
-`settings.json` holds defaults; IPC commands will edit the live state once `core/` lands.
+`settings.json` is read on start, watched for external edits, and rewritten (2-space JSON) when IPC changes it. Values are validated: unknown modes fall back to `capsules`, and invalid IPC values are ignored with a warning.
 
 | Key | Values | Meaning |
 |---|---|---|
@@ -48,10 +51,33 @@ scripts/dev-swap.sh                        # stop serpantinum, run this, restart
 | `notch.hideInFullscreen` | `true` / `false` | step aside for fullscreen apps |
 | `notch.size` | `"auto"` or number | notch scale |
 
+Taskbar state is derived: `off` (not enabled), `hidden` (autohide on), otherwise `edge` or `capsules`. `taskbarToggle` keeps the stored mode and autohide, so toggling off and on returns to the previous look.
+
+IPC functions, callable with `scripts/vibe <function> [args...]`:
+
+| Function | Args | Effect |
+|---|---|---|
+| `status` | | JSON of effective taskbar and notch state |
+| `taskbarSetMode` | `edge` \| `capsules` | sets mode, leaves enabled and autohide alone |
+| `taskbarSetState` | `edge` \| `capsules` \| `hidden` \| `off` | sets the full state |
+| `taskbarToggle` | | flips `enabled` |
+| `taskbarCycle` | | `edge` -> `capsules` -> `hidden` -> `off` -> `edge` |
+| `notchSetEnabled` | `true` \| `false` | notch on or off |
+| `notchToggle` | | flips notch |
+
+Raw call without the wrapper: `qs -p ~/Projects/VibecodeShell/shell.qml ipc call vibeshell status`.
+
+Keybind suggestions (not wired into Hyprland yet):
+
+```
+hl.bind(mainMod .. " + ALT + T", hl.dsp.exec_cmd("~/Projects/VibecodeShell/scripts/vibe taskbarCycle"))
+hl.bind(mainMod .. " + ALT + N", hl.dsp.exec_cmd("~/Projects/VibecodeShell/scripts/vibe notchToggle"))
+```
+
 ## Roadmap
 
 - [x] M0 Direction and spec
-- [ ] M1 Skeleton, dev swap, toggles
+- [x] M1 Skeleton, settings, IPC toggles, dev surfaces (awaiting your on-screen check)
 - [ ] M2 Theme pipeline (matugen palette JSON, live apply)
 - [ ] M3 Glass and layer-shell foundation (blur layerrules, click-through)
 - [ ] M4 Widget kit
